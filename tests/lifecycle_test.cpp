@@ -1,24 +1,30 @@
 #include "container_manager.hpp"
 
-#include <cassert>
 #include <iostream>
+
+#define CHECK(expression) do { \
+    if (!(expression)) { \
+        std::cerr << "FAILED: " #expression << " at line " << __LINE__ << '\\n'; \
+        return 1; \
+    } \
+} while (false)
 
 int main() {
     wsx::ContainerManager manager;
     wsx::ContainerId id{};
     wsx::ContainerInfo info{};
 
-    assert(manager.create(id) == wsx::Status::Ok);
-    assert(manager.inspect(id, info) == wsx::Status::Ok);
-    assert(info.state == wsx::ContainerState::Created);
+    CHECK(manager.create(id) == wsx::Status::Ok);
+    CHECK(manager.inspect(id, info) == wsx::Status::Ok);
+    CHECK(info.state == wsx::ContainerState::Created);
 
-    assert(manager.load_kernel(id, "test-only-placeholder.xkr") == wsx::Status::Ok);
-    assert(manager.start(id) == wsx::Status::Ok);
-    assert(manager.start(id) == wsx::Status::InvalidState);
-    assert(manager.stop(id) == wsx::Status::Ok);
-    assert(manager.destroy(id) == wsx::Status::Ok);
-    assert(manager.inspect(id, info) == wsx::Status::NotFound);
+    CHECK(manager.load_kernel(id, "test-only-placeholder.xkr") == wsx::Status::Ok);
+    CHECK(manager.start(id) == wsx::Status::Ok);
+    CHECK(manager.start(id) == wsx::Status::InvalidState);
+    CHECK(manager.stop(id) == wsx::Status::Ok);
+    CHECK(manager.destroy(id) == wsx::Status::Ok);
+    CHECK(manager.inspect(id, info) == wsx::Status::NotFound);
 
-    std::cout << "WSX lifecycle state test passed. No guest code was executed.\n";
+    std::cout << "WSX lifecycle state test passed. No guest code was executed.\\n";
     return 0;
 }
