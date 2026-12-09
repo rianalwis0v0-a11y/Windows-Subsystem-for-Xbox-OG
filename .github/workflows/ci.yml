@@ -1,0 +1,29 @@
+name: WSX CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build
+      - name: Build
+        run: cmake --build build --config Release
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Run host lifecycle demo
+        if: runner.os == 'Windows'
+        run: .\build\Release\wsxctl.exe demo
+      - name: Run host lifecycle demo (Unix)
+        if: runner.os != 'Windows'
+        run: ./build/wsxctl demo
