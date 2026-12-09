@@ -1,8 +1,8 @@
 # WSX — Windows Subsystem for Xbox
 
-**Foundation Preview 0.1.0**
+**Host Runtime Preview 0.2.0**
 
-WSX is an independent experimental Windows-hosted project exploring two generations of Xbox compatibility. Both generations share one codebase:
+WSX is an independent experimental Windows-hosted project exploring two generations of Xbox compatibility:
 
 - **WSX 1** — Xbox application/API compatibility subsystem.
 - **WSX 2** — a virtualized environment intended to execute an actual, authorized original Xbox kernel.
@@ -11,41 +11,50 @@ WSX is an independent experimental Windows-hosted project exploring two generati
 
 ```text
 Windows NT host
-└── WSX container manager
-    ├── Common services (runtime, boot coordination, drives)
-    ├── WSX 1 (API compatibility)
-    └── WSX 2 (guest kernel environment)
+└── WSX host runtime
+    ├── C-compatible manager API
+    ├── lifecycle manager + structured logging
+    ├── WSX 1 — API compatibility [future]
+    └── WSX 2 — guest-kernel environment [future]
         ├── WHP execution backend [planned]
         ├── guest memory and CPU state [planned]
         ├── virtual hardware [planned]
         └── firmware provider boundary [planned]
 ```
 
-## What's in 0.1.0
+## What's in 0.2.0
 
-- Initial repository architecture and component boundaries.
-- A small C++20 container lifecycle manager.
-- Lifecycle API: `WSXCreateContainer`, `WSXLoadKernel`, `WSXStartContainer`, `WSXStopContainer`, `WSXDestroyContainer`.
-- A test that exercises the manager's state transitions.
+- C++20 lifecycle manager.
+- C-compatible API in `common/api/wsx.h`.
+- Host command-line demo: `wsxctl demo`.
+- Structured UTC log records.
+- C++ lifecycle and C API tests.
+- CMake build for C and C++.
 
-**Important:** The lifecycle manager currently tracks logical state only. It does not execute guest instructions, load or boot an Xbox kernel, emulate Xbox hardware, or call WHP. No Xbox firmware, BIOS, kernel, or proprietary binaries are included.
+The manager currently tracks logical state only. Staging a kernel records a path; it does not open, validate, load, or execute that file. The CLI demo uses a placeholder filename and executes no guest code. WHP and Xbox hardware are not implemented.
 
-## Build
+## Build (Windows PowerShell)
 
-Requires CMake 3.20+ and a C++20 compiler.
+Requires CMake 3.20+ and a C/C++ compiler such as Visual Studio Build Tools.
 
 ```powershell
 cmake -S . -B build
 cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
+.\build\Release\wsxctl.exe demo
 ```
 
-## Development generations
+For single-configuration generators, the executable may be under `build\wsxctl.exe`.
 
-- `common/` — shared infrastructure.
+## Repository layout
+
+- `common/runtime/` — lifecycle manager and logger.
+- `common/api/` — stable C-facing API.
+- `tools/` — host utilities.
+- `tests/` — host-side tests.
 - `wsx1/` — future API compatibility implementation.
 - `wsx2/` — future actual-kernel virtualization environment.
-- `tests/` — host-side tests.
+- `docs/` — architecture and roadmap.
 
 ## Source provenance
 
