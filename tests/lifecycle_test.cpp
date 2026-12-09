@@ -4,7 +4,7 @@
 
 #define CHECK(expression) do { \
     if (!(expression)) { \
-        std::cerr << "FAILED: " #expression << " at line " << __LINE__ << '\\n'; \
+        std::cerr << "FAILED: " #expression << " at line " << __LINE__ << '\n'; \
         return 1; \
     } \
 } while (false)
@@ -25,6 +25,6 @@ int main() {
     CHECK(manager.destroy(id) == wsx::Status::Ok);
     CHECK(manager.inspect(id, info) == wsx::Status::NotFound);
 
-    std::cout << "WSX lifecycle state test passed. No guest code was executed.\\n";
+    std::cout << "WSX lifecycle state test passed. No guest code was executed.\n";
     return 0;
 }
