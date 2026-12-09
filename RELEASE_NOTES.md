@@ -1,19 +1,19 @@
-# WSX 0.1.0 — Foundation Preview
+# WSX 0.2.0 — Host Runtime Preview
 
-**Release date:** 2026-12-09
+**Date:** 2026-12-09
 
-## Included
-- Shared WSX project structure for WSX 1 and WSX 2.
-- C++20 logical container lifecycle manager.
-- Create, stage-kernel-path, start, stop, inspect, and destroy operations.
-- Lifecycle state-transition test.
-- Architecture and development roadmap.
+## Added
+- C-compatible manager API under `common/api/`.
+- Host command-line utility `wsxctl` with a lifecycle demo.
+- Structured UTC logging to standard error.
+- C API smoke test alongside the C++ lifecycle test.
+- C and C++ enabled in the CMake project.
 
-## Not included
-- No Xbox kernel execution or boot support.
-- No WHP backend yet.
-- No Xbox virtual hardware implementation.
-- No firmware, BIOS, kernel binary, or proprietary Xbox assets.
-- No WSX 1 API compatibility implementation yet.
+## Scope and limitations
+- Container operations update logical in-memory state only.
+- Staging a kernel records a path; it does not open or execute a kernel binary.
+- The CLI demo uses a placeholder path and executes no guest code.
+- No WHP backend, Xbox virtual hardware, firmware, BIOS, or Xbox kernel is included.
+- Build and test execution have not yet been verified in CI.
 
-This is an early source foundation preview. It is not a usable Xbox runtime.
+This is a development preview, not a bootable Xbox runtime.
