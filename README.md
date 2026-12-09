@@ -1,6 +1,6 @@
 # WSX — Windows Subsystem for Xbox
 
-**Host Runtime Preview 0.2.0**
+**WHP Backend Preview 0.3.0**
 
 WSX is an independent experimental Windows-hosted project exploring two generations of Xbox compatibility:
 
@@ -14,47 +14,52 @@ Windows NT host
 └── WSX host runtime
     ├── C-compatible manager API
     ├── lifecycle manager + structured logging
+    ├── generic WHP backend [partition + memory-map smoke test]
     ├── WSX 1 — API compatibility [future]
     └── WSX 2 — guest-kernel environment [future]
-        ├── WHP execution backend [planned]
-        ├── guest memory and CPU state [planned]
-        ├── virtual hardware [planned]
-        └── firmware provider boundary [planned]
+        ├── guest CPU initialization and execution [future]
+        ├── virtual Xbox hardware [future]
+        └── authorized firmware provider boundary [future]
 ```
 
-## What's in 0.2.0
+## What's in 0.3.0 preview
 
-- C++20 lifecycle manager.
-- C-compatible API in `common/api/wsx.h`.
-- Host command-line demo: `wsxctl demo`.
-- Structured UTC log records.
-- C++ lifecycle and C API tests.
-- CMake build for C and C++.
+- C++20 lifecycle manager and C-compatible API.
+- Host command-line utility: `wsxctl demo`, `wsxctl whp-info`, and `wsxctl whp-smoke`.
+- Structured UTC logging.
+- C++ lifecycle, C API, and WHP backend availability tests.
+- Native WHP backend on 64-bit Windows; unsupported-platform stub elsewhere.
+- WHP smoke test creates a one-vCPU partition, maps one 4 KiB guest page, creates the vCPU, and releases resources.
 
-The manager currently tracks logical state only. Staging a kernel records a path; it does not open, validate, load, or execute that file. The CLI demo uses a placeholder filename and executes no guest code. WHP and Xbox hardware are not implemented.
+The WHP smoke test does **not** execute guest instructions. It does not load, validate, or execute an Xbox kernel. It does not emulate an Xbox motherboard, GPU, firmware, BIOS, or peripherals. WHP is a CPU virtualization API, not a complete Xbox emulator.
 
 ## Build (Windows PowerShell)
 
-Requires CMake 3.20+ and a C/C++ compiler such as Visual Studio Build Tools.
+Requires CMake 3.20+, a 64-bit C/C++ compiler, and a Windows SDK containing `WinHvPlatform.h` and `WinHvPlatform.lib`.
 
 ```powershell
 cmake -S . -B build
 cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 .\build\Release\wsxctl.exe demo
+.\build\Release\wsxctl.exe whp-info
+.\build\Release\wsxctl.exe whp-smoke
 ```
 
-For single-configuration generators, the executable may be under `build\wsxctl.exe`.
+The WHP commands require the Windows Hypervisor Platform API and a running Windows hypervisor. Runtime availability is detected; it is not assumed. The smoke command may fail cleanly when WHP is disabled or unavailable.
+
+For single-configuration generators, executables may be under `build\` directly.
 
 ## Repository layout
 
 - `common/runtime/` — lifecycle manager and logger.
-- `common/api/` — stable C-facing API.
+- `common/api/` — C-facing manager API.
+- `common/hypervisor/` — WHP backend and platform stub.
 - `tools/` — host utilities.
 - `tests/` — host-side tests.
 - `wsx1/` — future API compatibility implementation.
 - `wsx2/` — future actual-kernel virtualization environment.
-- `docs/` — architecture and roadmap.
+- `docs/` — architecture, roadmap, and WHP backend notes.
 
 ## Source provenance
 
