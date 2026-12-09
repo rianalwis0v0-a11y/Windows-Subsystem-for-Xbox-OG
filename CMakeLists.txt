@@ -26,4 +26,5 @@ add_test(NAME wsx_lifecycle_test COMMAND wsx_lifecycle_test)
 
 add_executable(wsx_c_api_test tests/c_api_test.c)
 target_link_libraries(wsx_c_api_test PRIVATE wsx_core)
+set_target_properties(wsx_c_api_test PROPERTIES LINKER_LANGUAGE CXX)
 add_test(NAME wsx_c_api_test COMMAND wsx_c_api_test)
