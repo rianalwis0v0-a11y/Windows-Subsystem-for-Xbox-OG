@@ -4,12 +4,14 @@
 - [x] Establish WSX 1 / WSX 2 as two generations of one project.
 - [x] Add logical container lifecycle manager.
 - [x] Add lifecycle state-transition test.
-- [ ] CI build and test on Windows.
 
-## 0.2.0 — Host runtime
-- [ ] Add structured logging and error reporting.
-- [ ] Define stable C-facing manager API.
-- [ ] Add configuration and container metadata.
+## 0.2.0 — Host Runtime Preview
+- [x] Add C-compatible manager API.
+- [x] Add host command-line lifecycle demo.
+- [x] Add structured UTC logging.
+- [x] Add C API smoke test.
+- [ ] Verify build and tests on Windows CI.
+- [ ] Add persistent container metadata and configuration.
 
 ## 0.3.0 — WHP proof of concept (WSX 2)
 - [ ] Detect Windows Hypervisor Platform availability.
@@ -23,4 +25,4 @@
 - [ ] Design virtual Xbox hardware interfaces.
 - [ ] Develop WSX 1 API compatibility components independently.
 
-A roadmap item is not a claim that the feature exists. The project must not use leaked source or unlicensed proprietary assets.
+A roadmap item is not a claim that the feature exists. The current host runtime tracks logical lifecycle state only; it does not execute guest code. The project must not use leaked source or unlicensed proprietary assets.
