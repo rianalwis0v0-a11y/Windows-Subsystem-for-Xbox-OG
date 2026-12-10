@@ -1,35 +1,32 @@
 # WSX 1: compatibility architecture
 
-WSX 1 uses a native Windows-hosted compatibility runtime rather than a Linux-
-style utility VM. Xbox guest interfaces are decoded at the boundary and mapped
-to WSX-owned handlers and Windows host services.
+WSX 1 is a native Windows-hosted compatibility runtime. It decodes Xbox guest
+interfaces and dispatches supported calls to WSX-owned handlers and host
+services; it does not boot a general-purpose guest operating system.
 
-## Implemented foundation
-- `GuestApiRegistry` maps an Xbox library/ordinal pair to a named WSX handler.
-- `GuestCallFrame` carries already-decoded 64-bit argument values, a result
-  slot, and a guest status slot. It never accepts guest-provided host pointers.
-- `dispatch` validates the library, ordinal, and argument-frame shape before
-  invoking a handler.
-- Dispatch returns explicit `Success`, `InvalidArgument`,
-  `UnsupportedExport`, or `HandlerFailure` statuses.
-- Duplicate exports and registrations without a handler are rejected.
+## Implemented dispatch foundation
+- `GuestApiRegistry` keys exports by library name and ordinal.
+- Function and data exports are distinct types. Function exports are dispatched
+  only through handlers; data exports resolve to a guest virtual address.
+- `GuestCallFrame` carries decoded argument values, result and guest status.
+- Per-export argument-count bounds are checked before handler invocation.
+- Exports without handlers remain explicitly unsupported.
+- `decode_kernel_thunk` recognizes the high-bit ordinal marker and zero
+  terminator in the XBE kernel thunk table; malformed entries are rejected.
 
-## Not implemented yet
-- XBE parsing, image mapping, import-thunk patching, and execution.
-- Guest x86 instruction execution and privileged-operation handling.
-- A complete Xbox kernel export catalogue and real per-export handlers.
-- Host graphics, audio, storage, input, and networking service adapters.
+## Not implemented
+- Full XBE parsing, section mapping, TLS setup, import patching, and launch.
+- Guest x86 execution, privilege transitions, interrupt/timer handling.
+- A complete versioned xboxkrnl/XAPI export catalogue and real handlers.
+- Host graphics/NV2A, audio, storage, input, and networking adapters.
 
-Do not register placeholder handlers that report success. An export should
-remain unsupported until its ABI, parameter validation, side effects, and
-error behavior are implemented and tested.
+Do not infer function signatures from ordinal names. Each implementation must
+record its target XDK/kernel ABI, calling convention, argument layout, guest
+memory validation, side effects, and error behavior before it is marked
+implemented. Never report success for an unimplemented export.
 
-## WSX2 reuse
-WSX2 carries this compatibility subsystem forward unchanged as the guest API
-dispatch layer. WSX2 may provide a different CPU/execution backend, but should
-not fork Xbox API semantics. Keep the guest ABI and handler contracts shared
-between both editions.
+WSX2 mirrors this dispatch layer. Keep export metadata and behavior identical
+between editions; only the execution backend should differ.
 
-WSL is an architectural reference only. This is an independently implemented
-compatibility layer; do not copy unpublished Microsoft code or use leaked
-Xbox source.
+WSL is an architectural reference only. WSX is independently implemented;
+do not use leaked or unauthorized source.
