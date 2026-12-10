@@ -1,0 +1,1 @@
+{"version":1,"type":"wsx2","name":"xbox-guest","backend":"whp","memory_mb":256,"virtual_processors":1,"guest_kernel":"oxos.bin","devices":["xbox-compatible-chipset","nv2a","mcpx-compatible-audio","ide-storage","xbox-ethernet"]}

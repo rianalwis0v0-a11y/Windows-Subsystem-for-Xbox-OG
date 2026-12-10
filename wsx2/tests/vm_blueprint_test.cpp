@@ -1,0 +1,3 @@
+#include "../blueprint/vm_blueprint.hpp"
+#include <cassert>
+int main(){using namespace wsx::blueprint;VmBlueprint b{1,"xbox-dev",Backend::WindowsHypervisorPlatform,256,1,"oxos.bin",{{DeviceKind::XboxChipset},{DeviceKind::Nv2aGpu},{DeviceKind::McpxAudio},{DeviceKind::IdeStorage},{DeviceKind::Ethernet}}};assert(validate(b).valid);b.memory_mb=32;assert(!validate(b).valid);b.memory_mb=256;b.devices.push_back({DeviceKind::Nv2aGpu});assert(!validate(b).valid);b.devices.pop_back();b.version=99;assert(!validate(b).valid);}
