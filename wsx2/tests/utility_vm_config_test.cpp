@@ -1,5 +1,5 @@
-#include "../common/guest/utility_vm.hpp"
-#include "../common/guest/integration_protocol.hpp"
+#include "../guest/utility_vm.hpp"
+#include "../guest/integration_protocol.hpp"
 
 #include <cassert>
 

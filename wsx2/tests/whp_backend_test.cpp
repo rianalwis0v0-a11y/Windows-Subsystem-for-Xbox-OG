@@ -1,4 +1,4 @@
-#include "../common/hypervisor/whp_backend.hpp"
+#include "../hypervisor/whp_backend.hpp"
 
 #include <cassert>
 
