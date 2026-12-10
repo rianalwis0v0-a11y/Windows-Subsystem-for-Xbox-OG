@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cstdint>
-#include <string>
 
 #ifdef _WIN32
 namespace wsx::driver {
@@ -14,8 +13,7 @@ struct DriverVersion {
 
 /*
  * User-mode client for the WSX1 WDM control device.
- * This client only queries the protocol version; it does not load or install
- * the driver and does not expose privileged operations.
+ * It never installs the driver and exposes only bounded protocol operations.
  */
 class DriverClient {
 public:
@@ -29,6 +27,7 @@ public:
     void disconnect() noexcept;
     bool connected() const noexcept;
     bool queryVersion(DriverVersion& version);
+    bool ping(std::uint64_t nonce);
 
     // Last Win32 error from CreateFileW or DeviceIoControl; zero on success.
     unsigned long lastError() const noexcept;

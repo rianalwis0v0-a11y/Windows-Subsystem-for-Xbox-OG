@@ -50,37 +50,71 @@ static NTSTATUS Wsx1DeviceControl(
     PIO_STACK_LOCATION stack;
     ULONG inputLength;
     ULONG outputLength;
-    PWSX1_QUERY_VERSION_OUTPUT output;
+    PVOID systemBuffer;
 
     UNREFERENCED_PARAMETER(DeviceObject);
 
     stack = IoGetCurrentIrpStackLocation(Irp);
     inputLength = stack->Parameters.DeviceIoControl.InputBufferLength;
     outputLength = stack->Parameters.DeviceIoControl.OutputBufferLength;
+    systemBuffer = Irp->AssociatedIrp.SystemBuffer;
 
     switch (stack->Parameters.DeviceIoControl.IoControlCode) {
     case IOCTL_WSX1_QUERY_VERSION:
+    {
+        PWSX1_QUERY_VERSION_OUTPUT output;
+
         if (inputLength != 0) {
             return Wsx1CompleteIrp(Irp, STATUS_INVALID_PARAMETER, 0);
         }
-
         if (outputLength < (ULONG)sizeof(WSX1_QUERY_VERSION_OUTPUT) ||
-            Irp->AssociatedIrp.SystemBuffer == NULL) {
+            systemBuffer == NULL) {
             return Wsx1CompleteIrp(Irp, STATUS_BUFFER_TOO_SMALL, 0);
         }
 
-        output = (PWSX1_QUERY_VERSION_OUTPUT)Irp->AssociatedIrp.SystemBuffer;
+        output = (PWSX1_QUERY_VERSION_OUTPUT)systemBuffer;
         RtlZeroMemory(output, sizeof(*output));
         output->Size = (ULONG)sizeof(*output);
         output->ProtocolMajor = WSX1_PROTOCOL_MAJOR;
         output->ProtocolMinor = WSX1_PROTOCOL_MINOR;
-        output->Capabilities = WSX1_CAPABILITY_VERSION_QUERY;
+        output->Capabilities =
+            WSX1_CAPABILITY_VERSION_QUERY | WSX1_CAPABILITY_PING;
 
         return Wsx1CompleteIrp(
-            Irp,
-            STATUS_SUCCESS,
-            (ULONG_PTR)sizeof(WSX1_QUERY_VERSION_OUTPUT)
-        );
+            Irp, STATUS_SUCCESS, (ULONG_PTR)sizeof(*output));
+    }
+
+    case IOCTL_WSX1_PING:
+    {
+        PWSX1_PING_INPUT request;
+        PWSX1_PING_OUTPUT response;
+        ULONGLONG nonce;
+
+        if (inputLength != (ULONG)sizeof(WSX1_PING_INPUT)) {
+            return Wsx1CompleteIrp(Irp, STATUS_INVALID_PARAMETER, 0);
+        }
+        if (outputLength < (ULONG)sizeof(WSX1_PING_OUTPUT) ||
+            systemBuffer == NULL) {
+            return Wsx1CompleteIrp(Irp, STATUS_BUFFER_TOO_SMALL, 0);
+        }
+
+        request = (PWSX1_PING_INPUT)systemBuffer;
+        if (request->Size != (ULONG)sizeof(*request) ||
+            request->Reserved != 0) {
+            return Wsx1CompleteIrp(Irp, STATUS_INVALID_PARAMETER, 0);
+        }
+
+        /* Save the input before replacing the METHOD_BUFFERED system buffer. */
+        nonce = request->Nonce;
+        response = (PWSX1_PING_OUTPUT)systemBuffer;
+        RtlZeroMemory(response, sizeof(*response));
+        response->Size = (ULONG)sizeof(*response);
+        response->Status = WSX1_PING_STATUS_OK;
+        response->Nonce = nonce;
+
+        return Wsx1CompleteIrp(
+            Irp, STATUS_SUCCESS, (ULONG_PTR)sizeof(*response));
+    }
 
     default:
         return Wsx1CompleteIrp(Irp, STATUS_INVALID_DEVICE_REQUEST, 0);
@@ -92,7 +126,6 @@ static VOID Wsx1Unload(_In_ PDRIVER_OBJECT DriverObject)
     UNREFERENCED_PARAMETER(DriverObject);
 
     IoDeleteSymbolicLink(&g_Wsx1SymbolicLink);
-
     if (g_Wsx1DeviceObject != NULL) {
         IoDeleteDevice(g_Wsx1DeviceObject);
         g_Wsx1DeviceObject = NULL;
@@ -125,21 +158,10 @@ NTSTATUS DriverEntry(
     RtlInitUnicodeString(&g_Wsx1SymbolicLink, WSX1_DOS_DEVICE_NAME);
     RtlInitUnicodeString(&sddl, L"D:P(A;;GA;;;SY)(A;;GA;;;BA)");
 
-    /*
-     * The device type must match WSX1_DEVICE_TYPE encoded in the IOCTL.
-     * Access remains limited to SYSTEM and built-in Administrators.
-     */
     status = IoCreateDeviceSecure(
-        DriverObject,
-        0,
-        &deviceName,
-        WSX1_DEVICE_TYPE,
-        FILE_DEVICE_SECURE_OPEN,
-        FALSE,
-        &sddl,
-        &GUID_DEVCLASS_WSX1,
-        &g_Wsx1DeviceObject
-    );
+        DriverObject, 0, &deviceName, WSX1_DEVICE_TYPE,
+        FILE_DEVICE_SECURE_OPEN, FALSE, &sddl,
+        &GUID_DEVCLASS_WSX1, &g_Wsx1DeviceObject);
 
     if (!NT_SUCCESS(status)) {
         return status;

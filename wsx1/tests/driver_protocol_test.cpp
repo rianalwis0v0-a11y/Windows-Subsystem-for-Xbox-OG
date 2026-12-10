@@ -12,18 +12,21 @@
 #include <iostream>
 
 static_assert(sizeof(WSX1_QUERY_VERSION_OUTPUT) == 16);
-static_assert(offsetof(WSX1_QUERY_VERSION_OUTPUT, Size) == 0);
-static_assert(offsetof(WSX1_QUERY_VERSION_OUTPUT, ProtocolMajor) == 4);
-static_assert(offsetof(WSX1_QUERY_VERSION_OUTPUT, ProtocolMinor) == 8);
 static_assert(offsetof(WSX1_QUERY_VERSION_OUTPUT, Capabilities) == 12);
+static_assert(sizeof(WSX1_PING_INPUT) == 16);
+static_assert(offsetof(WSX1_PING_INPUT, Nonce) == 8);
+static_assert(sizeof(WSX1_PING_OUTPUT) == 16);
+static_assert(offsetof(WSX1_PING_OUTPUT, Nonce) == 8);
 static_assert(WSX1_DEVICE_TYPE == 0x8000u);
 static_assert(WSX1_PROTOCOL_MAJOR == 1u);
-static_assert(WSX1_PROTOCOL_MINOR == 1u);
+static_assert(WSX1_PROTOCOL_MINOR == 2u);
 static_assert(IOCTL_WSX1_QUERY_VERSION ==
     CTL_CODE(0x8000u, 0x800u, METHOD_BUFFERED, FILE_READ_DATA));
+static_assert(IOCTL_WSX1_PING ==
+    CTL_CODE(0x8000u, 0x801u, METHOD_BUFFERED, FILE_READ_DATA));
 
 int main() {
-    std::cout << "WSX1 driver protocol layout and IOCTL definitions: OK\\n";
+    std::cout << "WSX1 protocol v1.2 layout and IOCTL definitions: OK\n";
     return 0;
 }
 

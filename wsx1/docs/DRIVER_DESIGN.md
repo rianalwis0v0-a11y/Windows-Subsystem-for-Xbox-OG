@@ -7,10 +7,9 @@ The user-mode runtime owns XBE parsing/loading, Xbox API/ordinal dispatch, and
 host-service integration. The kernel driver is a privileged support component
 with a narrow, versioned IOCTL boundary.
 
-The initial driver creates a secured control device and reports protocol
-version/capabilities. The Windows user-mode `DriverClient` opens the device
-and validates that response. This validates the basic ABI definition and
-communication client, not Xbox compatibility.
+The driver currently exposes protocol negotiation and a bounded nonce ping.
+The ping verifies request/response transport through a buffered IOCTL, not
+Xbox compatibility or execution.
 
 ## Responsibilities
 
@@ -21,22 +20,22 @@ translation layer; WSX must define which Xbox guest operations genuinely
 require kernel support and map them onto documented Windows mechanisms.
 
 The driver must not expose arbitrary kernel memory access, arbitrary physical
-memory mapping, arbitrary port I/O, or a generic "execute kernel operation"
-IOCTL.
+memory mapping, arbitrary port I/O, or a generic kernel-operation trampoline.
 
-## IOCTL contract (protocol 1.1)
+## IOCTL contract (protocol 1.2)
 
 - Device: `\\Device\\WSX1`
 - Win32 path: `\\.\\WSX1`
 - Access: LocalSystem and built-in Administrators, enforced by device SDDL.
 - Transfer method: `METHOD_BUFFERED`.
-- Implemented request: `IOCTL_WSX1_QUERY_VERSION`.
+- Requests: `IOCTL_WSX1_QUERY_VERSION` and `IOCTL_WSX1_PING`.
 - Query accepts no input and requires a complete output structure.
-- Response fields are 32-bit `ULONG` values with asserted size/offsets.
+- Ping requires an exact-size input, zero reserved field, and full output buffer.
+- All response byte counts and structure sizes are checked by the client.
 - Unknown requests fail with `STATUS_INVALID_DEVICE_REQUEST`.
 
-No XBE-supplied pointer is accepted by the driver. Future requests must
-validate lengths, versions, integer overflow, access rights, and all
+No XBE-supplied pointer is accepted or retained by the driver. Future requests
+must validate lengths, versions, integer overflow, access rights, and all
 user-buffer boundaries before acting.
 
 ## Verification

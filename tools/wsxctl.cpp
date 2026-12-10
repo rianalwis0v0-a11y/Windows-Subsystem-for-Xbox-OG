@@ -61,6 +61,15 @@ int driver_status() {
     std::cout << "WSX1 driver connected\n"
               << "Protocol: " << version.major << "." << version.minor << "\n"
               << "Capabilities: 0x" << std::hex << version.capabilities << std::dec << "\n";
+
+    if ((version.capabilities & 0x00000002u) != 0) {
+        constexpr std::uint64_t probeNonce = 0x5753583150494E47ull;
+        if (!client.ping(probeNonce)) {
+            std::cerr << "WSX1 ping failed (Win32 error " << client.lastError() << ").\n";
+            return 1;
+        }
+        std::cout << "Buffered IOCTL ping: OK\n";
+    }
     return 0;
 }
 #endif
