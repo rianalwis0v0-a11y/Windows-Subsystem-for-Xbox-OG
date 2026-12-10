@@ -1,37 +1,47 @@
 # WSX — Windows Subsystem for Xbox
 
-**WHP Backend Preview 0.3.0**
+**Utility VM Foundation Preview 0.4.0**
 
 WSX is an independent experimental Windows-hosted project exploring two generations of Xbox compatibility:
 
 - **WSX 1** — Xbox application/API compatibility subsystem.
-- **WSX 2** — a virtualized environment intended to execute an actual, authorized original Xbox kernel.
+- **WSX 2** — a virtualized environment intended to execute an independently authored or otherwise authorized original Xbox-compatible kernel.
 
 ## Architecture
 
 ```text
 Windows NT host
-└── WSX host runtime
-    ├── C-compatible manager API
-    ├── lifecycle manager + structured logging
-    ├── generic WHP backend [partition + memory-map smoke test]
-    ├── WSX 1 — API compatibility [future]
-    └── WSX 2 — guest-kernel environment [future]
-        ├── guest CPU initialization and execution [future]
-        ├── virtual Xbox hardware [future]
-        └── authorized firmware provider boundary [future]
+└── WSX host manager / future Windows service
+    ├── Instance lifecycle + configuration
+    ├── Host integration protocol
+    │   ├── Control
+    │   ├── Storage
+    │   ├── Display
+    │   ├── Input
+    │   └── Audio
+    └── Hypervisor backend boundary
+        └── WHP user-mode VMM [partition smoke test only]
+            └── Future Xbox virtual platform
+                ├── CPU + memory
+                ├── Interrupts + timers
+                ├── Storage
+                ├── Display / NV2A
+                └── Audio
+                    └── Future guest kernel (OXOS subject to review)
 ```
 
-## What's in 0.3.0 preview
+WSX borrows the **managed utility-VM concept** from WSL 2 and the host/guest integration approach used by WSA. It does not reuse private WSL/WSA implementation details. WHP is the initial target for a custom Xbox virtual platform because WSX needs control over emulated devices; WHP itself is not a complete VM manager or Xbox emulator.
 
-- C++20 lifecycle manager and C-compatible API.
-- Host command-line utility: `wsxctl demo`, `wsxctl whp-info`, and `wsxctl whp-smoke`.
-- Structured UTC logging.
-- C++ lifecycle, C API, and WHP backend availability tests.
-- Native WHP backend on 64-bit Windows; unsupported-platform stub elsewhere.
-- WHP smoke test creates a one-vCPU partition, maps one 4 KiB guest page, creates the vCPU, and releases resources.
+## What's in 0.4.0 preview
 
-The WHP smoke test does **not** execute guest instructions. It does not load, validate, or execute an Xbox kernel. It does not emulate an Xbox motherboard, GPU, firmware, BIOS, or peripherals. WHP is a CPU virtualization API, not a complete Xbox emulator.
+- Existing logical lifecycle manager and C-compatible API.
+- Existing WHP capability probe and one-vCPU partition/memory-map smoke test.
+- Utility VM configuration model with validation (default profile: 256 MiB, one vCPU).
+- Versioned host/guest message envelope defining Control, Storage, Display, Input, and Audio channels.
+- `wsxctl vm-plan <name>` validates and displays a VM plan.
+- CMake/CTest coverage for VM configuration.
+
+**Important:** `vm-plan` does not create a VM. The WHP smoke test creates and tears down a short-lived test partition but does not execute guest instructions. No Windows service, persistent VM manager, guest transport, Xbox device model, firmware, BIOS, or Xbox kernel boot is implemented yet.
 
 ## Build (Windows PowerShell)
 
@@ -41,25 +51,23 @@ Requires CMake 3.20+, a 64-bit C/C++ compiler, and a Windows SDK containing `Win
 cmake -S . -B build
 cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
-.\build\Release\wsxctl.exe demo
+.\build\Release\wsxctl.exe vm-plan xbox-dev
 .\build\Release\wsxctl.exe whp-info
 .\build\Release\wsxctl.exe whp-smoke
 ```
 
-The WHP commands require the Windows Hypervisor Platform API and a running Windows hypervisor. Runtime availability is detected; it is not assumed. The smoke command may fail cleanly when WHP is disabled or unavailable.
-
-For single-configuration generators, executables may be under `build\` directly.
+For single-configuration generators, executables may be under `build\` directly. WHP commands require a Windows host with the Windows hypervisor available.
 
 ## Repository layout
 
 - `common/runtime/` — lifecycle manager and logger.
 - `common/api/` — C-facing manager API.
+- `common/guest/` — utility VM configuration and host/guest protocol contract.
 - `common/hypervisor/` — WHP backend and platform stub.
 - `tools/` — host utilities.
 - `tests/` — host-side tests.
-- `wsx1/` — future API compatibility implementation.
-- `wsx2/` — future actual-kernel virtualization environment.
-- `docs/` — architecture, roadmap, and WHP backend notes.
+- `wsx1/` and `wsx2/` — future compatibility and guest-runtime work.
+- `docs/` — architecture, roadmap, and backend notes.
 
 ## Source provenance
 
