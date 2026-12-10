@@ -1,3 +1,18 @@
-# WSX 2 — Actual-kernel environment
+# WSX 2 — Virtualized Xbox environment
 
-Reserved for the virtualized guest-kernel environment. Planned areas include a WHP backend, guest CPU/memory state, virtual hardware, interrupt routing, and a replaceable firmware-provider boundary. None are implemented in 0.1.0. Use only kernel/firmware materials that are lawfully authorized for this project.
+WSX 2 is for PCs capable of running a hardware-virtualized guest, such as systems that can run WSL 2.
+
+This branch contains:
+- Shared host lifecycle manager, C API, and logger.
+- WHP backend and platform stub.
+- Utility VM configuration model.
+- Guest/host integration protocol definitions.
+- WHP and configuration tests.
+
+Current limitations:
+- WHP smoke testing does not execute guest instructions.
+- VM configuration is validated but no persistent VM is created.
+- No Xbox chipset/device models, NV2A translation, guest transport, firmware, or OXOS boot path are implemented.
+- OXOS binary distribution requires license and provenance review.
+
+WSX 1 is maintained separately on branch `wsx-1` for low-power systems without VM overhead.
