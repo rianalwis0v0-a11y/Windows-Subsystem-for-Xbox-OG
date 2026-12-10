@@ -1,34 +1,48 @@
-# WSX 2 — Virtualized Xbox Environment
+# WSX 2 — Virtualized Xbox environment
 
-WSX 2 targets Windows PCs capable of running a hardware-virtualized guest environment.
+WSX 2 targets 64-bit Windows systems with hardware virtualization. It uses
+Windows Hypervisor Platform (WHP) as the initial CPU-virtualization backend;
+WSX itself must implement the Xbox-compatible chipset and devices.
 
-## Design
+## Current implementation
 
-- Windows-hosted lifecycle manager and C API shared with the WSX project.
-- WHP is the initial low-level virtualization backend.
-- Utility VM configuration and guest/host integration protocol.
-- Planned Xbox-compatible virtual chipset and devices.
-- OXOS is the intended default guest kernel, subject to source, license, binary provenance, and boot-compatibility verification.
+- Shared host lifecycle manager, C API, and logger.
+- WHP capability probe and a short-lived partition/memory/vCPU smoke test.
+- Declarative VM blueprint model and validation.
+- Utility-VM configuration model.
+- Versioned host/guest integration message-header definition.
+- CMake build and Windows/Linux CI tests.
 
-## Current implementation (0.4.0 foundation)
+## Build and commands
 
-- Logical lifecycle manager, C API, and logger.
-- WHP capability probe and partition/memory-map smoke test.
-- Utility VM configuration validation (default 256 MiB, one vCPU).
-- Versioned guest integration message definitions.
-- CLI commands: `demo`, `whp-info`, `whp-smoke`, and `vm-plan <name>`.
+Build with CMake 3.20+ and a C++20 compiler:
 
-The WHP smoke test creates and tears down a test partition and vCPU; it does not execute guest instructions. The VM plan command validates configuration only. There is no guest boot, persistent VM manager, transport, Xbox chipset, NV2A translation, or firmware implementation yet.
-
-## Build
-
-Requires CMake 3.20+, a C/C++20 compiler, and on 64-bit Windows a Windows SDK with WHP headers/libraries.
-
-```powershell
+```sh
 cmake -S . -B build
 cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
-.\build\Release\wsx2ctl.exe vm-plan xbox-dev
 ```
 
-WSX 1's non-virtualized implementation is maintained separately on branch `wsx-1`. This branch contains WSX 2 and its shared host foundation.
+The executable is `wsx2ctl`:
+
+- `wsx2ctl demo` runs the host lifecycle-manager demonstration.
+- `wsx2ctl whp-info` reports WHP availability.
+- `wsx2ctl whp-smoke` creates and tears down a one-vCPU WHP partition,
+  maps one 4 KiB guest page, and creates a vCPU. It does not execute guest code.
+
+## VM blueprint
+
+See [the example blueprint](blueprint/example.wsx.json) and
+[the utility-VM design](docs/WSX_UTILITY_VM.md). The current C++ blueprint
+model validates in-memory configuration; JSON parsing and blueprint-driven VM
+creation are not implemented yet.
+
+## Not implemented yet
+
+- Persistent VM creation, saved state, or guest boot.
+- Guest instruction execution and register initialization.
+- Xbox chipset, NV2A GPU, MCPX audio, IDE, and Ethernet device models.
+- Guest transport/agent, firmware, or OXOS boot integration.
+- A production Windows service or persistent instance registry.
+
+WSX 1 remains isolated on branch `wsx-1`. This branch is WSX 2 only.
