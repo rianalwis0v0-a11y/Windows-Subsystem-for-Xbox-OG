@@ -48,16 +48,22 @@ static NTSTATUS Wsx1DeviceControl(
 )
 {
     PIO_STACK_LOCATION stack;
+    ULONG inputLength;
     ULONG outputLength;
     PWSX1_QUERY_VERSION_OUTPUT output;
 
     UNREFERENCED_PARAMETER(DeviceObject);
 
     stack = IoGetCurrentIrpStackLocation(Irp);
+    inputLength = stack->Parameters.DeviceIoControl.InputBufferLength;
     outputLength = stack->Parameters.DeviceIoControl.OutputBufferLength;
 
     switch (stack->Parameters.DeviceIoControl.IoControlCode) {
     case IOCTL_WSX1_QUERY_VERSION:
+        if (inputLength != 0) {
+            return Wsx1CompleteIrp(Irp, STATUS_INVALID_PARAMETER, 0);
+        }
+
         if (outputLength < (ULONG)sizeof(WSX1_QUERY_VERSION_OUTPUT) ||
             Irp->AssociatedIrp.SystemBuffer == NULL) {
             return Wsx1CompleteIrp(Irp, STATUS_BUFFER_TOO_SMALL, 0);
@@ -65,7 +71,7 @@ static NTSTATUS Wsx1DeviceControl(
 
         output = (PWSX1_QUERY_VERSION_OUTPUT)Irp->AssociatedIrp.SystemBuffer;
         RtlZeroMemory(output, sizeof(*output));
-        output->Size = (unsigned long)sizeof(*output);
+        output->Size = (ULONG)sizeof(*output);
         output->ProtocolMajor = WSX1_PROTOCOL_MAJOR;
         output->ProtocolMinor = WSX1_PROTOCOL_MINOR;
         output->Capabilities = WSX1_CAPABILITY_VERSION_QUERY;
@@ -117,19 +123,17 @@ NTSTATUS DriverEntry(
 
     RtlInitUnicodeString(&deviceName, WSX1_NT_DEVICE_NAME);
     RtlInitUnicodeString(&g_Wsx1SymbolicLink, WSX1_DOS_DEVICE_NAME);
-
-    /*
-     * Restrict access to LocalSystem and built-in Administrators.
-     * The initial driver deliberately exposes no arbitrary memory,
-     * physical-device, port-I/O, or kernel-call interface.
-     */
     RtlInitUnicodeString(&sddl, L"D:P(A;;GA;;;SY)(A;;GA;;;BA)");
 
+    /*
+     * The device type must match WSX1_DEVICE_TYPE encoded in the IOCTL.
+     * Access remains limited to SYSTEM and built-in Administrators.
+     */
     status = IoCreateDeviceSecure(
         DriverObject,
         0,
         &deviceName,
-        FILE_DEVICE_UNKNOWN,
+        WSX1_DEVICE_TYPE,
         FILE_DEVICE_SECURE_OPEN,
         FALSE,
         &sddl,

@@ -4,6 +4,7 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <Windows.h>
+#include <winioctl.h>
 
 #include "driver_client.hpp"
 #include "wsx1_driver_protocol.h"
@@ -16,6 +17,7 @@ DriverClient::~DriverClient() {
 
 bool DriverClient::connect() {
     disconnect();
+    lastError_ = ERROR_SUCCESS;
 
     HANDLE device = CreateFileW(
         L"\\\\.\\WSX1",
@@ -33,7 +35,6 @@ bool DriverClient::connect() {
     }
 
     handle_ = device;
-    lastError_ = ERROR_SUCCESS;
     return true;
 }
 
@@ -75,7 +76,8 @@ bool DriverClient::queryVersion(DriverVersion& version) {
         return false;
     }
 
-    if (bytesReturned != sizeof(output) || output.Size != sizeof(output) ||
+    if (bytesReturned != static_cast<DWORD>(sizeof(output)) ||
+        output.Size != static_cast<ULONG>(sizeof(output)) ||
         output.ProtocolMajor != WSX1_PROTOCOL_MAJOR) {
         lastError_ = ERROR_REVISION_MISMATCH;
         return false;
