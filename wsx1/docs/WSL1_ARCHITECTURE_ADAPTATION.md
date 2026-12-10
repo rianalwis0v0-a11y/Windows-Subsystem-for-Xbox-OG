@@ -1,24 +1,35 @@
-# WSX 1: WSL 1 architecture research
+# WSX 1: compatibility architecture
 
-WSL 1 translates Linux system calls into Windows operations without booting a
-Linux utility VM. Its proprietary kernel-mode compatibility driver (commonly
-called LxCore) is not included in Microsoft's public WSL source repository.
-WSX cannot be produced by copying the complete WSL 1 implementation.
+WSX 1 uses a native Windows-hosted compatibility runtime rather than a Linux-
+style utility VM. Xbox guest interfaces are decoded at the boundary and mapped
+to WSX-owned handlers and Windows host services.
 
-## WSX 1 design
-- Native Windows-hosted runtime; no VM, WHP partition, guest kernel or virtual chipset.
-- Independently implemented XBE loader and guest API dispatcher.
-- Xbox library/ordinal imports resolve to WSX-owned handlers.
-- Host services provide graphics, audio, storage, input and networking.
-- A small WSX-owned WDM driver provides only narrowly scoped privileged support.
-- Unsupported exports report explicit unsupported status; no fake success handlers.
+## Implemented foundation
+- `GuestApiRegistry` maps an Xbox library/ordinal pair to a named WSX handler.
+- `GuestCallFrame` carries already-decoded 64-bit argument values, a result
+  slot, and a guest status slot. It never accepts guest-provided host pointers.
+- `dispatch` validates the library, ordinal, and argument-frame shape before
+  invoking a handler.
+- Dispatch returns explicit `Success`, `InvalidArgument`,
+  `UnsupportedExport`, or `HandlerFailure` statuses.
+- Duplicate exports and registrations without a handler are rejected.
 
-The initial `GuestApiRegistry` is dispatch metadata scaffolding only. The initial
-kernel driver is a separate WDM control-device prototype: it exposes a secured
-version-query IOCTL and no Xbox compatibility operations yet. Neither component
-loads XBE files or implements Xbox system calls.
+## Not implemented yet
+- XBE parsing, image mapping, import-thunk patching, and execution.
+- Guest x86 instruction execution and privileged-operation handling.
+- A complete Xbox kernel export catalogue and real per-export handlers.
+- Host graphics, audio, storage, input, and networking service adapters.
 
-Public WSL concepts used as references: guest/host ABI separation, syscall/API
-translation, and separation of lifecycle, compatibility dispatch and host
-services. This is an independent WSX design, not a port of Microsoft's
-unpublished LxCore driver. Do not use leaked or unauthorized Xbox source.
+Do not register placeholder handlers that report success. An export should
+remain unsupported until its ABI, parameter validation, side effects, and
+error behavior are implemented and tested.
+
+## WSX2 reuse
+WSX2 carries this compatibility subsystem forward unchanged as the guest API
+dispatch layer. WSX2 may provide a different CPU/execution backend, but should
+not fork Xbox API semantics. Keep the guest ABI and handler contracts shared
+between both editions.
+
+WSL is an architectural reference only. This is an independently implemented
+compatibility layer; do not copy unpublished Microsoft code or use leaked
+Xbox source.
