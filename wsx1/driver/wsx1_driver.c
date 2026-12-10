@@ -1,0 +1,153 @@
+#include <ntddk.h>
+#include <wdmsec.h>
+
+#include "wsx1_driver_protocol.h"
+
+#define WSX1_NT_DEVICE_NAME L"\\Device\\WSX1"
+#define WSX1_DOS_DEVICE_NAME L"\\DosDevices\\WSX1"
+
+static PDEVICE_OBJECT g_Wsx1DeviceObject = NULL;
+static UNICODE_STRING g_Wsx1SymbolicLink;
+
+static const GUID GUID_DEVCLASS_WSX1 =
+{ 0x8e6f8f21, 0x5c9b, 0x4b91, { 0x9d, 0x3a, 0x6f, 0x2b, 0x7c, 0x11, 0x40, 0xa1 } };
+
+static NTSTATUS Wsx1CompleteIrp(
+    _Inout_ PIRP Irp,
+    _In_ NTSTATUS Status,
+    _In_ ULONG_PTR Information
+)
+{
+    Irp->IoStatus.Status = Status;
+    Irp->IoStatus.Information = Information;
+    IoCompleteRequest(Irp, IO_NO_INCREMENT);
+    return Status;
+}
+
+static NTSTATUS Wsx1UnsupportedDispatch(
+    _In_ PDEVICE_OBJECT DeviceObject,
+    _Inout_ PIRP Irp
+)
+{
+    UNREFERENCED_PARAMETER(DeviceObject);
+    return Wsx1CompleteIrp(Irp, STATUS_INVALID_DEVICE_REQUEST, 0);
+}
+
+static NTSTATUS Wsx1CreateClose(
+    _In_ PDEVICE_OBJECT DeviceObject,
+    _Inout_ PIRP Irp
+)
+{
+    UNREFERENCED_PARAMETER(DeviceObject);
+    return Wsx1CompleteIrp(Irp, STATUS_SUCCESS, 0);
+}
+
+static NTSTATUS Wsx1DeviceControl(
+    _In_ PDEVICE_OBJECT DeviceObject,
+    _Inout_ PIRP Irp
+)
+{
+    PIO_STACK_LOCATION stack;
+    ULONG outputLength;
+    PWSX1_QUERY_VERSION_OUTPUT output;
+
+    UNREFERENCED_PARAMETER(DeviceObject);
+
+    stack = IoGetCurrentIrpStackLocation(Irp);
+    outputLength = stack->Parameters.DeviceIoControl.OutputBufferLength;
+
+    switch (stack->Parameters.DeviceIoControl.IoControlCode) {
+    case IOCTL_WSX1_QUERY_VERSION:
+        if (outputLength < (ULONG)sizeof(WSX1_QUERY_VERSION_OUTPUT) ||
+            Irp->AssociatedIrp.SystemBuffer == NULL) {
+            return Wsx1CompleteIrp(Irp, STATUS_BUFFER_TOO_SMALL, 0);
+        }
+
+        output = (PWSX1_QUERY_VERSION_OUTPUT)Irp->AssociatedIrp.SystemBuffer;
+        RtlZeroMemory(output, sizeof(*output));
+        output->Size = (unsigned long)sizeof(*output);
+        output->ProtocolMajor = WSX1_PROTOCOL_MAJOR;
+        output->ProtocolMinor = WSX1_PROTOCOL_MINOR;
+        output->Capabilities = WSX1_CAPABILITY_VERSION_QUERY;
+
+        return Wsx1CompleteIrp(
+            Irp,
+            STATUS_SUCCESS,
+            (ULONG_PTR)sizeof(WSX1_QUERY_VERSION_OUTPUT)
+        );
+
+    default:
+        return Wsx1CompleteIrp(Irp, STATUS_INVALID_DEVICE_REQUEST, 0);
+    }
+}
+
+static VOID Wsx1Unload(_In_ PDRIVER_OBJECT DriverObject)
+{
+    UNREFERENCED_PARAMETER(DriverObject);
+
+    IoDeleteSymbolicLink(&g_Wsx1SymbolicLink);
+
+    if (g_Wsx1DeviceObject != NULL) {
+        IoDeleteDevice(g_Wsx1DeviceObject);
+        g_Wsx1DeviceObject = NULL;
+    }
+}
+
+NTSTATUS DriverEntry(
+    _In_ PDRIVER_OBJECT DriverObject,
+    _In_ PUNICODE_STRING RegistryPath
+)
+{
+    NTSTATUS status;
+    UNICODE_STRING deviceName;
+    UNICODE_STRING sddl;
+    ULONG index;
+
+    UNREFERENCED_PARAMETER(RegistryPath);
+
+    for (index = 0; index <= IRP_MJ_MAXIMUM_FUNCTION; ++index) {
+        DriverObject->MajorFunction[index] = Wsx1UnsupportedDispatch;
+    }
+
+    DriverObject->MajorFunction[IRP_MJ_CREATE] = Wsx1CreateClose;
+    DriverObject->MajorFunction[IRP_MJ_CLEANUP] = Wsx1CreateClose;
+    DriverObject->MajorFunction[IRP_MJ_CLOSE] = Wsx1CreateClose;
+    DriverObject->MajorFunction[IRP_MJ_DEVICE_CONTROL] = Wsx1DeviceControl;
+    DriverObject->DriverUnload = Wsx1Unload;
+
+    RtlInitUnicodeString(&deviceName, WSX1_NT_DEVICE_NAME);
+    RtlInitUnicodeString(&g_Wsx1SymbolicLink, WSX1_DOS_DEVICE_NAME);
+
+    /*
+     * Restrict access to LocalSystem and built-in Administrators.
+     * The initial driver deliberately exposes no arbitrary memory,
+     * physical-device, port-I/O, or kernel-call interface.
+     */
+    RtlInitUnicodeString(&sddl, L"D:P(A;;GA;;;SY)(A;;GA;;;BA)");
+
+    status = IoCreateDeviceSecure(
+        DriverObject,
+        0,
+        &deviceName,
+        FILE_DEVICE_UNKNOWN,
+        FILE_DEVICE_SECURE_OPEN,
+        FALSE,
+        &sddl,
+        &GUID_DEVCLASS_WSX1,
+        &g_Wsx1DeviceObject
+    );
+
+    if (!NT_SUCCESS(status)) {
+        return status;
+    }
+
+    status = IoCreateSymbolicLink(&g_Wsx1SymbolicLink, &deviceName);
+    if (!NT_SUCCESS(status)) {
+        IoDeleteDevice(g_Wsx1DeviceObject);
+        g_Wsx1DeviceObject = NULL;
+        return status;
+    }
+
+    g_Wsx1DeviceObject->Flags &= ~DO_DEVICE_INITIALIZING;
+    return STATUS_SUCCESS;
+}
