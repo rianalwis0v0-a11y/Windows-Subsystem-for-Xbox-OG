@@ -1,6 +1,7 @@
 #include "guest_api_registry.hpp"
 
 #include <utility>
+#include <vector>
 
 namespace wsx::compat {
 
@@ -96,6 +97,31 @@ ThunkDecodeStatus decode_kernel_thunk(std::uint32_t raw, Ordinal& ordinal) noexc
 
     ordinal = static_cast<Ordinal>(decoded);
     return ThunkDecodeStatus::Import;
+}
+
+ThunkTableStatus decode_kernel_thunk_table(
+    const std::uint32_t* entries,
+    std::size_t entry_count,
+    std::vector<Ordinal>& ordinals
+) {
+    if (entries == nullptr || entry_count == 0) {
+        return ThunkTableStatus::InvalidArgument;
+    }
+
+    std::vector<Ordinal> decoded;
+    for (std::size_t i = 0; i < entry_count; ++i) {
+        Ordinal ordinal = 0;
+        const auto status = decode_kernel_thunk(entries[i], ordinal);
+        if (status == ThunkDecodeStatus::Terminator) {
+            ordinals = std::move(decoded);
+            return ThunkTableStatus::Success;
+        }
+        if (status != ThunkDecodeStatus::Import) {
+            return ThunkTableStatus::InvalidEntry;
+        }
+        decoded.push_back(ordinal);
+    }
+    return ThunkTableStatus::MissingTerminator;
 }
 
 } // namespace wsx::compat
