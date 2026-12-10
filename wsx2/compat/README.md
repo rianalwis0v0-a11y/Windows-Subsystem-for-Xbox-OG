@@ -1,19 +1,17 @@
 # WSX2 compatibility subsystem
 
-This directory mirrors the tested WSX1 guest API dispatcher. Keep its guest
-ABI, registry behavior, and dispatch status semantics synchronized with
-`wsx1/compat/`.
+This directory mirrors WSX1's typed Xbox export registry and XBE kernel-thunk
+decoder. Keep the API, export metadata, validation rules, and dispatch results
+synchronized with `wsx1/compat/`.
 
-`GuestApiRegistry` maps Xbox library/ordinal pairs to WSX-owned host handlers.
-`GuestCallFrame` carries decoded arguments and result/status slots. Dispatch
-validates the call frame and returns explicit statuses; unknown exports remain
-unsupported rather than pretending to succeed.
+Function exports use decoded guest-call frames and validated argument counts.
+Data exports resolve to guest virtual addresses and are never called as
+functions. Unknown, malformed, and not-yet-implemented exports must not be
+reported as successful calls.
 
-WSX2 can supply a VM-like CPU execution backend and Xbox device compatibility
-underneath this layer, but Xbox API behavior belongs to this shared
-compatibility subsystem. Do not implement a second, divergent Xbox export
-registry in the WSX2 hypervisor code.
+WSX2 may use its VM-like CPU execution backend underneath this layer, but the
+Xbox API contract belongs here and must not diverge from WSX1.
 
-This is still an early dispatch foundation, not a complete Xbox API
-implementation, XBE loader, OXOS loader, or CPU executor. Real handlers must
-be added only after their ABI and observable behavior are documented and tested.
+This is still a dispatch foundation, not a complete xboxkrnl implementation,
+XBE loader, OXOS loader, or CPU executor. Function signatures and structures
+must be verified against the target Xbox/XDK ABI before implementing handlers.
