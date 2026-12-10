@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <cstdint>
+#include <vector>
 
 namespace {
 
@@ -74,6 +75,19 @@ int main() {
     assert(decode_kernel_thunk(0x00000001u, decoded) == ThunkDecodeStatus::Invalid);
     assert(decode_kernel_thunk(0x80000000u, decoded) == ThunkDecodeStatus::Invalid);
     assert(decode_kernel_thunk(0x80010000u, decoded) == ThunkDecodeStatus::Invalid);
+
+    const std::uint32_t thunk_table[] = {0x80000001u, 0x800000A5u, 0u, 0u};
+    std::vector<Ordinal> decoded_ordinals{77};
+    assert(decode_kernel_thunk_table(thunk_table, 4, decoded_ordinals) == ThunkTableStatus::Success);
+    assert(decoded_ordinals.size() == 2);
+    assert(decoded_ordinals[0] == 1 && decoded_ordinals[1] == 165);
+
+    const std::uint32_t missing_terminator[] = {0x80000001u, 0x800000A5u};
+    assert(decode_kernel_thunk_table(missing_terminator, 2, decoded_ordinals) == ThunkTableStatus::MissingTerminator);
+    assert(decoded_ordinals.size() == 2);
+    const std::uint32_t malformed_table[] = {0x80000001u, 1u, 0u};
+    assert(decode_kernel_thunk_table(malformed_table, 3, decoded_ordinals) == ThunkTableStatus::InvalidEntry);
+    assert(decode_kernel_thunk_table(nullptr, 0, decoded_ordinals) == ThunkTableStatus::InvalidArgument);
 
     Export bad_data{"xboxkrnl.exe", 200, "BadData", nullptr};
     bad_data.kind = ExportKind::Data;
