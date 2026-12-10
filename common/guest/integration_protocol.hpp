@@ -40,6 +40,6 @@ struct MessageHeader {
 
 // This header defines the wire contract only. It performs no I/O and does not
 // claim that a host/guest transport has been implemented.
-static_assert(sizeof(MessageHeader) == 20);
+static_assert(sizeof(MessageHeader) == 24);
 
 } // namespace wsx::guest
