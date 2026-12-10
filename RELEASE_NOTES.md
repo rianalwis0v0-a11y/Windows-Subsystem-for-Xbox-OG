@@ -1,23 +1,19 @@
-# WSX 0.3.0 — WHP Backend Preview
+# WSX 0.4.0 — Utility VM Foundation Preview
 
-**Date:** 2026-12-09
+**Date:** 2026-12-10
 
 ## Added
-- Runtime detection of Windows Hypervisor Platform on 64-bit Windows.
-- Native WHP partition lifecycle smoke test.
-- One-vCPU partition configuration.
-- One 4 KiB guest physical memory mapping.
-- Virtual processor creation and cleanup.
-- Non-Windows / non-64-bit stub backend.
-- `wsxctl whp-info` and `wsxctl whp-smoke`.
-- WHP backend availability test in CTest.
-- WHP backend design and API sequence documentation.
+- Utility VM configuration model with validated name, memory, and vCPU limits.
+- Default development profile: 256 MiB RAM and one virtual processor.
+- Versioned host/guest message envelope with Control, Storage, Display, Input, and Audio channels.
+- `wsxctl vm-plan <name>` to validate and print a VM plan.
+- CTest coverage for VM configuration validation and protocol header defaults.
+- Architecture documentation describing the WSL-inspired utility VM concept and WHP backend choice.
 
 ## Scope and limitations
-- The smoke test creates a partition, maps memory, creates a vCPU, and tears everything down.
-- It does not initialize CPU registers or execute guest instructions.
-- It does not load or execute an Xbox kernel.
-- No Xbox virtual hardware, GPU, firmware, BIOS, or proprietary assets are included.
-- The WHP smoke test must be run on a Windows machine with the Windows Hypervisor Platform enabled; CI does not claim to have exercised a live hypervisor partition.
+- No actual persistent VM is created by `vm-plan`.
+- The WHP partition smoke test remains short-lived and does not execute guest instructions.
+- No Windows service, guest transport, virtual Xbox devices, firmware, BIOS, or Xbox kernel boot is implemented.
+- WSL/WSA private implementation details are not reused.
 
-This is a development preview, not a bootable Xbox runtime or a formal GitHub Release.
+This is a source milestone, not a formal GitHub Release or a bootable Xbox runtime.
