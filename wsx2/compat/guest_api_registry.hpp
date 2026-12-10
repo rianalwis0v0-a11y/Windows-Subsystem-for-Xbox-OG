@@ -16,8 +16,23 @@ enum class DispatchStatus : std::uint8_t {
     HandlerFailure
 };
 
-// Arguments are already decoded from the guest ABI by the caller.
-// This frame deliberately contains no host pointers supplied by the guest.
+enum class ExportKind : std::uint8_t {
+    Function,
+    Data
+};
+
+enum class CallingConvention : std::uint8_t {
+    X86Stdcall,
+    X86Cdecl,
+    Data
+};
+
+enum class ThunkDecodeStatus : std::uint8_t {
+    Import,
+    Terminator,
+    Invalid
+};
+
 struct GuestCallFrame {
     const std::uint64_t* arguments{};
     std::size_t argument_count{};
@@ -32,10 +47,13 @@ struct Export {
     Ordinal ordinal{};
     std::string name;
     HostHandler handler{};
+    ExportKind kind{ExportKind::Function};
+    CallingConvention calling_convention{CallingConvention::X86Stdcall};
+    std::uint16_t minimum_arguments{};
+    std::uint16_t maximum_arguments{0xFFFF};
+    std::uint32_t guest_data_address{};
 };
 
-// WSX-owned export metadata and dispatch. This is not an XBE loader,
-// instruction translator, or implementation of exports not registered here.
 class GuestApiRegistry {
 public:
     bool add(Export value);
@@ -45,11 +63,21 @@ public:
         Ordinal ordinal,
         GuestCallFrame& frame
     ) const;
+    bool resolve_data(
+        const std::string& library,
+        Ordinal ordinal,
+        std::uint32_t& guest_address
+    ) const;
     std::size_t size() const noexcept { return exports_.size(); }
 
 private:
     static std::string key(const std::string& library, Ordinal ordinal);
     std::unordered_map<std::string, Export> exports_;
 };
+
+// Xbox kernel import thunks use bit 31 to mark an ordinal import.
+// A zero entry terminates the thunk array. This decoder does not assume that
+// every possible kernel ordinal has been implemented by WSX.
+ThunkDecodeStatus decode_kernel_thunk(std::uint32_t raw, Ordinal& ordinal) noexcept;
 
 } // namespace wsx::compat
