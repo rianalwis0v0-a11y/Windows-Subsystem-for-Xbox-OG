@@ -4,14 +4,21 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 enable_testing()
-add_library(wsx2_core common/runtime/container_manager.cpp common/runtime/logger.cpp common/api/wsx.cpp wsx2/guest/utility_vm.cpp wsx2/blueprint/vm_blueprint.cpp)
+add_library(wsx2_core
+    common/runtime/container_manager.cpp
+    common/runtime/logger.cpp
+    common/api/wsx.cpp
+    wsx2/compat/guest_api_registry.cpp
+    wsx2/guest/utility_vm.cpp
+    wsx2/blueprint/vm_blueprint.cpp
+)
 if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8)
  target_sources(wsx2_core PRIVATE wsx2/hypervisor/whp_backend.cpp)
  target_link_libraries(wsx2_core PRIVATE WinHvPlatform)
 else()
  target_sources(wsx2_core PRIVATE wsx2/hypervisor/whp_backend_stub.cpp)
 endif()
-target_include_directories(wsx2_core PUBLIC common/runtime common/api wsx2/hypervisor wsx2/guest wsx2/blueprint wsx2/host wsx2/boot)
+target_include_directories(wsx2_core PUBLIC common/runtime common/api wsx2/compat wsx2/hypervisor wsx2/guest wsx2/blueprint wsx2/host wsx2/boot)
 add_executable(wsx2ctl tools/wsxctl.cpp)
 target_link_libraries(wsx2ctl PRIVATE wsx2_core)
 add_executable(wsx2_lifecycle_test tests/lifecycle_test.cpp)
@@ -33,3 +40,6 @@ add_test(NAME wsx2_vm_blueprint_test COMMAND wsx2_vm_blueprint_test)
 add_executable(wsx2_oxos_boot_config_test wsx2/tests/oxos_boot_config_test.cpp)
 target_link_libraries(wsx2_oxos_boot_config_test PRIVATE wsx2_core)
 add_test(NAME wsx2_oxos_boot_config_test COMMAND wsx2_oxos_boot_config_test)
+add_executable(wsx2_guest_api_registry_test wsx2/tests/guest_api_registry_test.cpp)
+target_link_libraries(wsx2_guest_api_registry_test PRIVATE wsx2_core)
+add_test(NAME wsx2_guest_api_registry_test COMMAND wsx2_guest_api_registry_test)
