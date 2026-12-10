@@ -1,7 +1,7 @@
 # WSX2 compatibility subsystem
 
 This directory mirrors WSX1's typed Xbox export registry and XBE kernel-thunk
-decoder. Keep the API, export metadata, validation rules, and dispatch results
+decoder. The table parser requires a zero terminator, rejects malformed entries, and bounds reads to the supplied array length. Keep the API, export metadata, validation rules, and dispatch results
 synchronized with `wsx1/compat/`.
 
 Function exports use decoded guest-call frames and validated argument counts.
