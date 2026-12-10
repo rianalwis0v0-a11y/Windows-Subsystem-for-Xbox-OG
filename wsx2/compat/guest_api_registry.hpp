@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace wsx::compat {
 
@@ -79,5 +80,15 @@ private:
 // A zero entry terminates the thunk array. This decoder does not assume that
 // every possible kernel ordinal has been implemented by WSX.
 ThunkDecodeStatus decode_kernel_thunk(std::uint32_t raw, Ordinal& ordinal) noexcept;
+
+enum class ThunkTableStatus : std::uint8_t {
+    Success, InvalidArgument, InvalidEntry, MissingTerminator
+};
+
+// Parses a bounded XBE kernel-thunk array and requires its zero terminator.
+ThunkTableStatus decode_kernel_thunk_table(
+    const std::uint32_t* entries, std::size_t entry_count,
+    std::vector<Ordinal>& ordinals
+);
 
 } // namespace wsx::compat
