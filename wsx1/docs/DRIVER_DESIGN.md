@@ -7,9 +7,10 @@ The user-mode runtime owns XBE parsing/loading, Xbox API/ordinal dispatch, and
 host-service integration. The kernel driver is a privileged support component
 with a narrow, versioned IOCTL boundary.
 
-The first driver milestone is intentionally small: create a secured control
-device and report the protocol version. It establishes the WDM project structure
-and user/kernel boundary without claiming Xbox compatibility.
+The initial driver creates a secured control device and reports the protocol
+version. The Windows user-mode `DriverClient` opens the device and performs
+that version query. This validates the basic communication path without
+claiming Xbox compatibility.
 
 ## Planned responsibilities (not implemented)
 
@@ -40,6 +41,7 @@ user-buffer boundaries before acting.
 
 ## Build and verification
 
-The driver is a separate WDK/MSBuild target in `wsx1/driver`. It is excluded
-from portable CMake/Ubuntu CI because those environments do not provide the
-Windows WDK. A dedicated Windows WDK build-and-test job is still required.
+The WDM driver is a separate WDK/MSBuild target in `wsx1/driver`. The
+user-mode client is compiled into WSX 1 on Windows and is excluded on
+non-Windows hosts. Portable CI does not provide the WDK; a dedicated Windows
+WDK build-and-test job remains necessary.

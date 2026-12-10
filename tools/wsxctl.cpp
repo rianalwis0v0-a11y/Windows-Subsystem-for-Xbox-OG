@@ -2,6 +2,11 @@
 #include "../common/runtime/logger.hpp"
 
 #include <iostream>
+#include <string_view>
+
+#ifdef _WIN32
+#include "../wsx1/driver/driver_client.hpp"
+#endif
 
 namespace {
 int lifecycle_demo() {
@@ -35,14 +40,46 @@ int lifecycle_demo() {
     wsx_manager_destroy(manager);
     return status == WSX_STATUS_OK ? 0 : 1;
 }
+
+#ifdef _WIN32
+int driver_status() {
+    wsx::driver::DriverClient client;
+    if (!client.connect()) {
+        std::cerr << "Cannot open \\\\.\\WSX1 (Win32 error "
+                  << client.lastError()
+                  << "). Is the WSX1 driver installed, running, and accessible?\n";
+        return 1;
+    }
+
+    wsx::driver::DriverVersion version{};
+    if (!client.queryVersion(version)) {
+        std::cerr << "WSX1 driver version query failed (Win32 error "
+                  << client.lastError() << ").\n";
+        return 1;
+    }
+
+    std::cout << "WSX1 driver connected\n"
+              << "Protocol: " << version.major << "." << version.minor << "\n"
+              << "Capabilities: 0x" << std::hex << version.capabilities << std::dec << "\n";
+    return 0;
+}
+#endif
 }
 
 int main(int argc, char** argv) {
     if (argc == 2 && std::string_view(argv[1]) == "demo")
         return lifecycle_demo();
 
+#ifdef _WIN32
+    if (argc == 2 && std::string_view(argv[1]) == "driver-status")
+        return driver_status();
+#endif
+
     std::cout << "WSX 1 lightweight compatibility runtime\n"
-              << "Usage: wsx1ctl demo\n"
-              << "No VM or Xbox application execution is implemented yet.\n";
+              << "Usage: wsx1ctl demo";
+#ifdef _WIN32
+    std::cout << " | wsx1ctl driver-status";
+#endif
+    std::cout << "\nNo Xbox application execution is implemented yet.\n";
     return argc == 1 ? 0 : 2;
 }

@@ -10,7 +10,10 @@ Microsoft's LXCore/LxCore driver and contains no copied WSL implementation.
 - Restricts device access to LocalSystem and built-in Administrators.
 - Implements one buffered IOCTL: `IOCTL_WSX1_QUERY_VERSION`.
 - Rejects every other device-control request.
-- Exposes no arbitrary kernel memory, physical memory, port-I/O, or kernel-call primitive.
+- Exposes no arbitrary kernel memory, physical-device, port-I/O, or kernel-call interface.
+
+The Windows user-mode client in `driver_client.cpp` opens the device and queries
+its protocol version. It does not install or start the driver.
 
 This is a driver-loading and user/kernel protocol foundation only. It does **not**
 yet implement Xbox system calls, Xbox kernel exports, XBE execution, CPU
@@ -36,10 +39,10 @@ provide an installer, service registration script, or production signing.
 
 ## Protocol
 
-Include `<Windows.h>` before `wsx1_driver_protocol.h` in user mode. Open
-`\\.\\WSX1` with read access and call `DeviceIoControl` using
-`IOCTL_WSX1_QUERY_VERSION`. The output is a
-`WSX1_QUERY_VERSION_OUTPUT` structure.
+The client opens `\\.\\WSX1` with read access and calls
+`DeviceIoControl` using `IOCTL_WSX1_QUERY_VERSION`. The output is a
+`WSX1_QUERY_VERSION_OUTPUT` structure. The CLI exposes this as
+`wsx1ctl driver-status` on Windows.
 
-The next stage is a reviewed user-mode client and a narrowly scoped request
-protocol for concrete WSX runtime services—not a generic syscall trampoline.
+The next stage is a narrowly scoped request protocol for concrete WSX runtime
+services—not a generic syscall trampoline.
