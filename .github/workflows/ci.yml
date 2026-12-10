@@ -1,11 +1,9 @@
 name: WSX CI
-
 on:
   push:
-    branches: [ main ]
+    branches: [ main, wsx-1, wsx-2 ]
   pull_request:
   workflow_dispatch:
-
 jobs:
   build-and-test:
     strategy:
@@ -21,9 +19,9 @@ jobs:
         run: cmake --build build --config Release
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
-      - name: Run host lifecycle demo
+      - name: Run lifecycle demo
         if: runner.os == 'Windows'
-        run: .\build\Release\wsxctl.exe demo
-      - name: Run host lifecycle demo (Unix)
+        run: .\build\Release\wsx2ctl.exe demo
+      - name: Run lifecycle demo (Unix)
         if: runner.os != 'Windows'
-        run: ./build/wsxctl demo
+        run: ./build/wsx2ctl demo
